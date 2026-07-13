@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Asistente de Voz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            flex: 1;
+            padding: 30px 20px;
+            overflow-y: auto;
+        }
+
+        .mic-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .mic-button {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+
+        .mic-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.6);
+        }
+
+        .mic-button:active {
+            transform: scale(0.95);
+        }
+
+        .mic-button.listening {
+            animation: pulse 1s infinite;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .status {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+            min-height: 20px;
+        }
+
+        .status.listening {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .status.speaking {
+            color: #f5576c;
+            font-weight: 600;
+        }
+
+        .info-section {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-section h3 {
+            font-size: 12px;
+            color: #667eea;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .info-content {
+            font-size: 16px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .tasks-list {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .tasks-list h3 {
+            font-size: 12px;
+            color: #667eea;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .task-item {
+            background: white;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            font-size: 14px;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-item.completed {
+            opacity: 0.5;
+            text-decoration: line-through;
+            border-left-color: #00c853;
+        }
+
+        .task-item input[type="checkbox"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
+        .add-task {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .add-task input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .add-task button {
+            padding: 10px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.3s ease;
+        }
+
+        .add-task button:hover {
+            background: #764ba2;
+        }
+
+        .footer {
+            padding: 20px;
+            background: #f8f9ff;
+            border-top: 1px solid #eee;
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                border-radius: 0;
+            }
+            
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Claude</h1>
+            <p>Asistente de voz inteligente</p>
+        </div>
+
+        <div class="content">
+            <div class="mic-section">
+                <button class="mic-button" id="micButton" title="Presiona para hablar">
+                    🎤
+                </button>
+                <div class="status" id="status">Presiona el micrófono</div>
+                <button id="permissionButton" style="
+                    margin-top: 15px;
+                    padding: 8px 16px;
+                    background: #f5576c;
+                    color: white;
+                    border: none;
+                    border-radius: 8px;
+                    cursor: pointer;
+                    font-size: 12px;
+                    display: none;
+                    font-weight: 600;
+                ">
+                    📱 Solicitar permiso de micrófono
+                </button>
+            </div>
+
+            <div class="info-section">
+                <h3>Información</h3>
+                <div class="info-content" id="info">
+                    Espera tu saludo...
+                </div>
+            </div>
+
+            <div class="add-task">
+                <input type="text" id="newTask" placeholder="Agrega un pendiente..." />
+                <button onclick="addTaskFromInput()">➕</button>
+            </div>
+
+            <div class="tasks-list">
+                <h3>Tus Pendientes</h3>
+                <div id="tasksList"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            💡 Di "buenos días Claude" para un saludo personalizado
+        </div>
+    </div>
+
+    <script>
+        // Estado
+        let isListening = false;
+        let isSpeaking = false;
+        const tasks = JSON.parse(localStorage.getItem('claudeTasks')) || [
+            { id: 1, text: 'Revisar presupuesto mensual', completed: false },
+            { id: 2, text: 'Pagar servicios', completed: false },
+            { id: 3, text: 'Planificar ahorros', completed: false }
+        ];
+
+        // Elementos del DOM
+        const micButton = document.getElementById('micButton');
+        const status = document.getElementById('status');
+        const info = document.getElementById('info');
+        const newTaskInput = document.getElementById('newTask');
+        const permissionButton = document.getElementById('permissionButton');
+
+        // Solicitar permiso
+        permissionButton.addEventListener('click', () => {
+            requestMicrophonePermission();
+        });
+
+        function requestMicrophonePermission() {
+            permissionButton.textContent = '⏳ Solicitando permiso...';
+            permissionButton.disabled = true;
+            
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then((stream) => {
+                    console.log('✅ Permiso concedido exitosamente');
+                    stream.getTracks().forEach(track => track.stop());
+                    permissionButton.style.display = 'none';
+                    status.textContent = '✅ Permiso concedido. Presiona el micrófono.';
+                    status.style.color = '#00c853';
+                })
+                .catch((err) => {
+                    console.error('❌ Error de permiso:', err);
+                    permissionButton.disabled = false;
+                    permissionButton.textContent = '📱 Reintentar';
+                    
+                    if (err.name === 'NotAllowedError') {
+                        status.textContent = '❌ Permiso denegado. Toca el botón de abajo para reintentar.';
+                        permissionButton.style.display = 'block';
+                    } else if (err.name === 'NotFoundError') {
+                        status.textContent = '❌ No hay micrófono detectado.';
+                    } else {
+                        status.textContent = `❌ Error: ${err.message}`;
+                        permissionButton.style.display = 'block';
+                    }
+                });
+        }
+
+        // Verificar permiso al cargar
+        function checkPermission() {
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'microphone' })
+                    .then((permissionStatus) => {
+                        console.log('Estado de permiso:', permissionStatus.state);
+                        if (permissionStatus.state === 'denied') {
+                            status.textContent = '❌ Permiso denegado. Solicita acceso abajo.';
+                            permissionButton.style.display = 'block';
+                            permissionButton.textContent = '📱 Solicitar permiso de micrófono';
+                        } else if (permissionStatus.state === 'granted') {
+                            status.textContent = '✅ Permiso concedido. Presiona el micrófono.';
+                            status.style.color = '#00c853';
+                            permissionButton.style.display = 'none';
+                        } else if (permissionStatus.state === 'prompt') {
+                            status.textContent = 'Presiona el micrófono para comenzar';
+                        }
+                        
+                        permissionStatus.addEventListener('change', () => {
+                            console.log('Cambio de permisos:', permissionStatus.state);
+                            checkPermission();
+                        });
+                    })
+                    .catch(() => {
+                        console.log('No se puede verificar permisos, pero la app puede intentar acceder');
+                    });
+            }
+        }
+
+        // Speech Recognition
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'es-ES';
+        recognition.continuous = false;
+        recognition.interimResults = true;
+
+        // Botón de micrófono
+        micButton.addEventListener('click', () => {
+            if (!isListening && !isSpeaking) {
+                startListening();
+            } else if (isListening) {
+                stopListening();
+            }
+        });
+
+        function startListening() {
+            try {
+                isListening = true;
+                isSpeaking = false;
+                micButton.classList.add('listening');
+                status.textContent = 'Escuchando...';
+                status.classList.add('listening');
+                status.style.color = '#667eea';
+                
+                // Intentar iniciar directamente
+                setTimeout(() => {
+                    try {
+                        // Si ya tiene permiso, esto funcionará
+                        recognition.stop();
+                    } catch (e) {}
+                    
+                    try {
+                        recognition.start();
+                    } catch (err) {
+                        console.error('Error al iniciar:', err);
+                        
+                        if (err.message && err.message.includes('permission')) {
+                            // Si falla por permiso, solicitar explícitamente
+                            isListening = false;
+                            micButton.classList.remove('listening');
+                            status.classList.remove('listening');
+                            status.textContent = '❌ Necesita permiso de micrófono';
+                            permissionButton.style.display = 'block';
+                            permissionButton.textContent = '📱 Solicitar permiso de micrófono';
+                        }
+                    }
+                }, 100);
+            } catch (err) {
+                console.error('Error:', err);
+                isListening = false;
+            }
+        }
+
+        function stopListening() {
+            try {
+                recognition.stop();
+                isListening = false;
+                micButton.classList.remove('listening');
+                status.classList.remove('listening');
+            } catch (err) {
+                console.error('Error al detener:', err);
+            }
+        }
+
+        recognition.onstart = () => {
+            console.log('Speech recognition iniciado');
+        };
+
+        recognition.onresult = (event) => {
+            let transcript = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                transcript += event.results[i][0].transcript.toLowerCase();
+            }
+            
+            if (event.results[0].isFinal) {
+                isListening = false;
+                processCommand(transcript);
+            }
+        };
+
+        recognition.onend = () => {
+            console.log('Speech recognition terminado');
+            isListening = false;
+            micButton.classList.remove('listening');
+            status.classList.remove('listening');
+        };
+
+        recognition.onerror = (event) => {
+            console.error('Speech recognition error:', event.error);
+            if (event.error === 'network') {
+                status.textContent = 'Error de red - verifica tu conexión';
+            } else if (event.error === 'no-speech') {
+                status.textContent = 'No se escuchó nada. Intenta de nuevo.';
+            } else if (event.error === 'not-allowed') {
+                status.textContent = 'Permiso denegado. Verifica los permisos del micrófono.';
+            } else {
+                status.textContent = `Error: ${event.error}`;
+            }
+            isListening = false;
+            micButton.classList.remove('listening');
+            status.classList.remove('listening');
+        };
+
+        function processCommand(transcript) {
+            status.textContent = `Dijiste: "${transcript}"`;
+            status.classList.remove('listening');
+            micButton.classList.remove('listening');
+            
+            // Pequeño delay para asegurar que recognition.onend se ejecutó
+            setTimeout(() => {
+                if (transcript.includes('buenos días') || transcript.includes('buenos días claude')) {
+                    sayGreeting();
+                } else if (transcript.includes('qué hora') || transcript.includes('hora')) {
+                    sayTime();
+                } else if (transcript.includes('pendientes') || transcript.includes('tareas')) {
+                    sayTasks();
+                } else {
+                    speak(`Disculpa, no entendí bien. Dijiste: ${transcript}`);
+                    status.textContent = '❌ Comando no reconocido';
+                }
+            }, 200);
+        }
+
+        function sayGreeting() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const dayOfWeek = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][now.getDay()];
+            const date = now.getDate();
+            const month = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][now.getMonth()];
+            const year = now.getFullYear();
+            
+            const completedTasks = tasks.filter(t => t.completed).length;
+            const pendingTasks = tasks.filter(t => !t.completed).length;
+            
+            let message = `¡Buenos días! Hoy es ${dayOfWeek}, ${date} de ${month} de ${year}. Son las ${hours}:${minutes}. `;
+            message += `Tienes ${pendingTasks} pendientes por completar y ${completedTasks} tareas realizadas.`;
+            
+            updateInfo(`
+                <strong>¡Buenos días! 👋</strong><br>
+                ${dayOfWeek.charAt(0).toUpperCase() + dayOfWeek.slice(1)}, ${date} de ${month} de ${year}<br>
+                <strong>${hours}:${minutes}</strong><br>
+                <br>
+                📋 Pendientes: <strong>${pendingTasks}</strong><br>
+                ✅ Completadas: <strong>${completedTasks}</strong>
+            `);
+            
+            speak(message);
+        }
+
+        function sayTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            const message = `Son las ${hours} horas, ${minutes} minutos y ${seconds} segundos.`;
+            updateInfo(`<strong>Hora actual:</strong><br>${hours}:${minutes}:${seconds}`);
+            speak(message);
+        }
+
+        function sayTasks() {
+            if (tasks.length === 0) {
+                speak('No tienes pendientes registrados.');
+                updateInfo('No hay pendientes');
+                return;
+            }
+            
+            const pending = tasks.filter(t => !t.completed);
+            let message = `Tienes ${pending.length} pendientes: `;
+            message += pending.map((t, i) => `${i + 1}. ${t.text}`).join('. ');
+            
+            updateInfo(`
+                <strong>Tus pendientes:</strong><br>
+                ${pending.map(t => `• ${t.text}`).join('<br>')}
+            `);
+            
+            speak(message);
+        }
+
+        function speak(text) {
+            isSpeaking = true;
+            status.textContent = 'Hablando...';
+            status.classList.add('speaking');
+            micButton.classList.add('listening');
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'es-ES';
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            
+            utterance.onend = () => {
+                isSpeaking = false;
+                micButton.classList.remove('listening');
+                status.classList.remove('speaking');
+                status.textContent = 'Presiona el micrófono';
+            };
+            
+            speechSynthesis.speak(utterance);
+        }
+
+        function updateInfo(html) {
+            info.innerHTML = html;
+        }
+
+        // Gestión de tareas
+        function addTaskFromInput() {
+            const text = newTaskInput.value.trim();
+            if (text) {
+                const newTask = {
+                    id: Math.max(...tasks.map(t => t.id), 0) + 1,
+                    text,
+                    completed: false
+                };
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks();
+                newTaskInput.value = '';
+                newTaskInput.focus();
+            }
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            const index = tasks.findIndex(t => t.id === id);
+            if (index > -1) {
+                tasks.splice(index, 1);
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function saveTasks() {
+            localStorage.setItem('claudeTasks', JSON.stringify(tasks));
+        }
+
+        function renderTasks() {
+            const tasksList = document.getElementById('tasksList');
+            tasksList.innerHTML = tasks.map(task => `
+                <div class="task-item ${task.completed ? 'completed' : ''}">
+                    <label style="display: flex; align-items: center; flex: 1; cursor: pointer;">
+                        <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                               onchange="toggleTask(${task.id})" style="margin-right: 10px;">
+                        ${task.text}
+                    </label>
+                    <button onclick="deleteTask(${task.id})" style="
+                        background: none;
+                        border: none;
+                        color: #ccc;
+                        cursor: pointer;
+                        font-size: 16px;
+                    ">✕</button>
+                </div>
+            `).join('');
+        }
+
+        // Enter para agregar tarea
+        newTaskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTaskFromInput();
+            }
+        });
+
+        // Inicializar
+        checkPermission();
+        renderTasks();
+        updateInfo(`
+            <strong>¡Hola! Soy Claude 👋</strong><br>
+            Presiona el micrófono y di:<br>
+            • "buenos días Claude"<br>
+            • "qué hora es"<br>
+            • "mis pendientes"
+        `);
+    </script>
+</body>
+</html>
